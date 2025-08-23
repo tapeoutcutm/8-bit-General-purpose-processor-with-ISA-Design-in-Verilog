@@ -60,7 +60,7 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: viewer   # 👈 This is where the TinyTapeout viewer outputs files
+          path: viewer   
 
   deploy:
     needs: viewer
