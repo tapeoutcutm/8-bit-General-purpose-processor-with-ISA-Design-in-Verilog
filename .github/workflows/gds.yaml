@@ -4,6 +4,11 @@ on:
   push:
   workflow_dispatch:
 
+permissions: # required for Pages
+  contents: read
+  pages: write
+  id-token: write
+
 jobs:
   gds:
     runs-on: ubuntu-24.04
@@ -46,10 +51,24 @@ jobs:
   viewer:
     needs: gds
     runs-on: ubuntu-24.04
-    permissions:
-      pages: write      # to deploy to Pages
-      id-token: write   # to verify the deployment originates from an appropriate source
     steps:
-      - uses: TinyTapeout/tt-gds-action/viewer@ttsky25a
+      - name: Generate Viewer
+        uses: TinyTapeout/tt-gds-action/viewer@ttsky25a
         with:
           pdk: sky130
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: viewer   # 👈 This is where the TinyTapeout viewer outputs files
+
+  deploy:
+    needs: viewer
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
