@@ -57,10 +57,14 @@ jobs:
         with:
           pdk: sky130
 
+      - name: Debug – list files
+        run: ls -R
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: viewer   
+          # Adjust this path if ls -R shows viewer files somewhere else
+          path: gds/viewer   
 
   deploy:
     needs: viewer
