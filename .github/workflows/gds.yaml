@@ -24,8 +24,12 @@ jobs:
           pdk: sky130
           tools-ref: ttsky25a
 
-      - name: Debug – list GDS outputs
-        run: ls -R
+      - name: Debug – list ALL files
+        run: |
+          echo "=== Workspace contents after GDS build ==="
+          ls -R
+          echo "=== Searching for GDS files ==="
+          find . -name "*.gds" || true
 
   precheck:
     needs: gds
@@ -60,14 +64,20 @@ jobs:
         with:
           pdk: sky130
 
-      - name: Debug – list Viewer outputs
-        run: ls -R
+      - name: Debug – list ALL files
+        run: |
+          echo "=== Workspace contents after viewer ==="
+          ls -R
+          echo "=== Searching for viewer outputs ==="
+          find . -type d -name "viewer" || true
+          find . -name "*.html" || true
+          find . -name "*.js" || true
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          # default guess — adjust based on debug logs
-          path: tt/outputs/viewer
+          # fallback: upload entire workspace so we can see what exists
+          path: .
 
   deploy:
     needs: viewer
