@@ -1,3 +1,6 @@
+
+![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
+
 # sky_tiny_tapeout_General_purpose_Processor
 
 ## Overview
