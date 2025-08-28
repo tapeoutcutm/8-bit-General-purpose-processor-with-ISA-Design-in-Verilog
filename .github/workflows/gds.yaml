@@ -2,18 +2,14 @@ name: gds
 
 on:
   push:
+    branches: [ main ]
   workflow_dispatch:
-
-permissions: # required for Pages
-  contents: read
-  pages: write
-  id-token: write
 
 jobs:
   gds:
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout repo
+      - name: checkout repo
         uses: actions/checkout@v4
         with:
           submodules: recursive
@@ -23,13 +19,6 @@ jobs:
         with:
           pdk: sky130
           tools-ref: ttsky25a
-
-      - name: Debug – list ALL files
-        run: |
-          echo "=== Workspace contents after GDS build ==="
-          ls -R
-          echo "=== Searching for GDS files ==="
-          find . -name "*.gds" || true
 
   precheck:
     needs: gds
@@ -45,7 +34,7 @@ jobs:
     needs: gds
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout repo
+      - name: checkout repo
         uses: actions/checkout@v4
         with:
           submodules: recursive
@@ -58,46 +47,36 @@ jobs:
   viewer:
     needs: gds
     runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
     steps:
       - name: Generate Viewer
         uses: TinyTapeout/tt-gds-action/viewer@ttsky25a
         with:
           pdk: sky130
 
-      - name: Debug – list ALL files
+      - name: List files to debug
         run: |
-          echo "=== Workspace contents after viewer ==="
-          ls -R
-          echo "=== Searching for viewer outputs ==="
-          find . -type d -name "viewer" || true
-          find . -name "*.html" || true
-          find . -name "*.js" || true
+          echo "Current directory contents:"
+          ls -la
+          echo "Looking for viewer-related directories:"
+          find . -name "*viewer*" -o -name "*html*" -o -name "*site*" 2>/dev/null || true
 
-      # ✅ Delete existing github-pages artifact to avoid 409 Conflict
-      - name: Delete previous github-pages artifact if exists
-        run: |
-          ARTIFACT_ID=$(gh api repos/${{ github.repository }}/actions/artifacts --jq '.artifacts[] | select(.name=="github-pages") | .id' | head -n 1)
-          if [ -n "$ARTIFACT_ID" ]; then
-            echo "Deleting existing github-pages artifact (ID: $ARTIFACT_ID)"
-            gh api -X DELETE repos/${{ github.repository }}/actions/artifacts/$ARTIFACT_ID
-          else
-            echo "No existing github-pages artifact found"
-          fi
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Setup Pages
+        uses: actions/configure-pages@v4
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
+          name: my-unique-viewer-artifact   # 👈 ensure unique artifact name
 
-  deploy:
-    needs: viewer
-    runs-on: ubuntu-24.04
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: my-unique-viewer-artifact   # 👈 deploy from unique artifact
